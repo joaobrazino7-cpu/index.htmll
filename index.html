@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chat com IA - Roblox Scripts</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #1a202c;
+            color: #e2e8f0;
+        }
+        .main-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 1rem;
+            transition: all 0.3s ease;
+        }
+        .chat-container {
+            flex-grow: 1;
+            max-width: 800px;
+            height: 90vh;
+            display: flex;
+            flex-direction: column;
+            border-radius: 1.5rem;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+        .chat-container.minimized {
+            height: 100px;
+        }
+        .chat-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background-color: #2d3748;
+            padding: 1rem 1.5rem;
+            border-top-left-radius: 1.5rem;
+            border-top-right-radius: 1.5rem;
+        }
+        .chat-header h1 {
+            font-size: 1.25rem;
+            font-weight: 700;
+        }
+        .chat-toggle-btn {
+            background-color: #4a5568;
+            color: #e2e8f0;
+            padding: 0.25rem 0.5rem;
+            border-radius: 0.5rem;
+            cursor: pointer;
+        }
+        .messages {
+            flex-grow: 1;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column-reverse;
+            padding: 1.5rem;
+            background-color: #2d3748;
+            transition: all 0.3s ease;
+        }
+        .chat-container.minimized .messages {
+            display: none;
+        }
+        .message-bubble {
+            max-width: 75%;
+            padding: 0.75rem 1rem;
+            border-radius: 1.25rem;
+            margin-bottom: 1rem;
+        }
+        .user-message {
+            align-self: flex-end;
+            background-color: #4c51bf;
+            border-bottom-right-radius: 0.5rem;
+        }
+        .ai-message {
+            align-self: flex-start;
+            background-color: #4a5568;
+            border-bottom-left-radius: 0.5rem;
+        }
+        .ai-code {
+            align-self: flex-start;
+            background-color: #2a3348;
+            border-bottom-left-radius: 0.5rem;
+            padding: 0; /* Remove padding from outer bubble */
+        }
+        .ai-code pre {
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            padding: 0.75rem 1rem;
+            overflow-x: auto;
+            border-radius: 0.5rem;
+        }
+        .code-header {
+            display: flex;
+            justify-content: flex-end;
+            padding: 0.5rem 1rem 0;
+            background-color: #2a3348;
+            border-radius: 1.25rem 1.25rem 0 0;
+            margin-bottom: -0.5rem;
+            gap: 0.5rem;
+        }
+        .copy-btn {
+            background-color: #6366f1;
+            color: white;
+            padding: 0.25rem 0.75rem;
+            border-radius: 0.5rem;
+            font-size: 0.75rem;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        .copy-btn:hover {
+            background-color: #4338ca;
+        }
+        .copied-message {
+            background-color: #2d3748;
+            color: #10b981;
+            padding: 0.25rem 0.75rem;
+            border-radius: 0.5rem;
+            font-size: 0.75rem;
+            opacity: 0;
+            transition: opacity 0.5s ease-in-out;
+        }
+        .copied-message.show {
+            opacity: 1;
+        }
+        .input-area {
+            display: flex;
+            padding: 1rem 1.5rem;
+            background-color: #2d3748;
+            border-top: 1px solid #4a5568;
+            transition: all 0.3s ease;
+        }
+        .chat-container.minimized .input-area {
+            display: none;
+        }
+        .input-area input {
+            flex-grow: 1;
+            padding: 0.75rem 1rem;
+            border-radius: 2rem;
+            background-color: #4a5568;
+            border: 1px solid #4a5568;
+            color: #e2e8f0;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+        .input-area input:focus {
+            border-color: #6366f1;
+        }
+        .input-area button {
+            margin-left: 1rem;
+            padding: 0.75rem 1.5rem;
+            border-radius: 2rem;
+            background-color: #6366f1;
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        .input-area button:hover {
+            background-color: #4338ca;
+        }
+        .input-area button:disabled {
+            background-color: #4a5568;
+            cursor: not-allowed;
+        }
+        .loading-dots span {
+            animation: bounce 1.4s infinite ease-in-out both;
+        }
+        .loading-dots span:nth-child(1) { animation-delay: -0.32s; }
+        .loading-dots span:nth-child(2) { animation-delay: -0.16s; }
+        @keyframes bounce {
+            0%, 80%, 100% { transform: translateY(0); }
+            40% { transform: translateY(-8px); }
+        }
+        .roblox-btn {
+            border-radius: 2rem;
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            padding: 0.75rem 1rem;
+            margin-right: 1rem;
+            flex-shrink: 0;
+            background-color: #ff4500;
+        }
+        .roblox-btn:hover {
+            background-color: #cc3700;
+        }
+        .roblox-btn.active {
+            background-color: #6366f1;
+        }
+        .roblox-btn.active:hover {
+            background-color: #4338ca;
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen p-4">
+
+    <div class="main-container">
+        <!-- Container do Chat -->
+        <div id="chat-container" class="chat-container">
+            <!-- Título e botões do chat -->
+            <header class="chat-header">
+                <h1 class="text-xl font-bold">Chat com IA</h1>
+                <button id="chat-toggle-btn" class="chat-toggle-btn">_</button>
+            </header>
+
+            <!-- Área de mensagens -->
+            <div id="messages-container" class="messages">
+                <!-- As mensagens serão adicionadas aqui via JavaScript -->
+            </div>
+
+            <!-- Área de entrada -->
+            <div class="input-area">
+                <button id="roblox-toggle-btn" class="roblox-btn">Roblox Script</button>
+                <input type="text" id="user-input" placeholder="Digite sua mensagem...">
+                <button id="send-button">Enviar</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const apiKey = "AIzaSyDSmiAIgKPAyvWZdMnRuMAwz_tij41IjF4"; // A API key é fornecida pelo ambiente
+        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${apiKey}`;
+        const messagesContainer = document.getElementById('messages-container');
+        const userInput = document.getElementById('user-input');
+        const sendButton = document.getElementById('send-button');
+        const chatContainer = document.getElementById('chat-container');
+        const chatToggleButton = document.getElementById('chat-toggle-btn');
+        const robloxToggleButton = document.getElementById('roblox-toggle-btn');
+
+        let chatHistory = [];
+        let isChatMinimized = false;
+        let isRobloxMode = false;
+        const defaultPlaceholder = "Digite sua mensagem...";
+        const robloxPlaceholder = "Descreva o script de Roblox que você precisa...";
+
+        // Adiciona uma mensagem na interface do chat
+        function addMessage(text, isUser, isCode = false) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message-bubble ${isUser ? 'user-message' : isCode ? 'ai-code' : 'ai-message'}`;
+
+            if (isCode) {
+                const headerDiv = document.createElement('div');
+                headerDiv.className = 'code-header';
+                
+                const copyBtn = document.createElement('button');
+                copyBtn.className = 'copy-btn';
+                copyBtn.innerText = 'Copiar Código';
+                copyBtn.onclick = () => copyToClipboard(text, copyBtn);
+                headerDiv.appendChild(copyBtn);
+
+                const copiedMsg = document.createElement('span');
+                copiedMsg.className = 'copied-message';
+                copiedMsg.innerText = 'Copiado!';
+                headerDiv.appendChild(copiedMsg);
+
+                messageDiv.appendChild(headerDiv);
+
+                const pre = document.createElement('pre');
+                const code = document.createElement('code');
+                code.innerText = text;
+                pre.appendChild(code);
+                messageDiv.appendChild(pre);
+
+            } else {
+                messageDiv.innerText = text;
+            }
+            messagesContainer.prepend(messageDiv);
+        }
+
+        // Função para copiar o código para a área de transferência
+        function copyToClipboard(text, button) {
+            const tempInput = document.createElement('textarea');
+            tempInput.value = text;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            document.execCommand('copy');
+            document.body.removeChild(tempInput);
+
+            // Mostra a mensagem de "Copiado!"
+            const copiedMsg = button.nextElementSibling;
+            if (copiedMsg) {
+                copiedMsg.classList.add('show');
+                setTimeout(() => {
+                    copiedMsg.classList.remove('show');
+                }, 1500);
+            }
+        }
+
+        // Simula o efeito de digitação da IA
+        function showLoading() {
+            const loadingDiv = document.createElement('div');
+            loadingDiv.id = 'loading-indicator';
+            loadingDiv.className = 'ai-message message-bubble loading-dots';
+            loadingDiv.innerHTML = '<span>.</span><span>.</span><span>.</span>';
+            messagesContainer.prepend(loadingDiv);
+        }
+
+        // Remove o efeito de digitação
+        function hideLoading() {
+            const loadingIndicator = document.getElementById('loading-indicator');
+            if (loadingIndicator) {
+                loadingIndicator.remove();
+            }
+        }
+
+        // Envia a mensagem para a API e processa a resposta
+        async function sendMessage() {
+            const userMessage = userInput.value.trim();
+            if (userMessage === '') return;
+
+            sendButton.disabled = true;
+            robloxToggleButton.disabled = true;
+
+            addMessage(userMessage, true);
+            let messageToSend = userMessage;
+
+            if (isRobloxMode) {
+                // Adiciona a instrução ao prompt para gerar código Lua para Roblox
+                messageToSend = `Gere APENAS o código Lua para Roblox, com o seguinte objetivo:\n\n${userMessage}\n\nO código deve estar completo e pronto para uso, SEM QUALQUER TEXTO EXPLICATIVO ANTES OU DEPOIS.`;
+            }
+
+            chatHistory.push({ role: "user", parts: [{ text: messageToSend }] });
+            userInput.value = '';
+            
+            showLoading();
+
+            try {
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ contents: chatHistory })
+                });
+
+                if (!response.ok) {
+                    throw new Error(`Erro na API: ${response.status} ${response.statusText}`);
+                }
+
+                const result = await response.json();
+                hideLoading();
+
+                const aiResponse = result.candidates[0].content.parts[0].text;
+                
+                // Formata a resposta como código se estiver no modo Roblox
+                addMessage(aiResponse, false, isRobloxMode);
+                chatHistory.push({ role: "model", parts: [{ text: aiResponse }] });
+            } catch (error) {
+                console.error("Erro ao comunicar com a API:", error);
+                hideLoading();
+                addMessage("Desculpe, algo deu errado. Por favor, tente novamente.", false);
+            } finally {
+                sendButton.disabled = false;
+                robloxToggleButton.disabled = false;
+            }
+        }
+
+        // Função para alternar o estado do chat (minimizar/maximizar)
+        function toggleChat() {
+            isChatMinimized = !isChatMinimized;
+            if (isChatMinimized) {
+                chatContainer.classList.add('minimized');
+                chatToggleButton.innerText = '□'; // Ícone para maximizar
+            } else {
+                chatContainer.classList.remove('minimized');
+                chatToggleButton.innerText = '_'; // Ícone para minimizar
+            }
+        }
+
+        // Função para alternar o modo Roblox
+        function toggleRobloxMode() {
+            isRobloxMode = !isRobloxMode;
+            if (isRobloxMode) {
+                robloxToggleButton.classList.add('active'); // Adiciona a classe 'active' para a cor
+                robloxToggleButton.innerText = 'Roblox: ON';
+                userInput.placeholder = robloxPlaceholder;
+            } else {
+                robloxToggleButton.classList.remove('active'); // Remove a classe 'active'
+                robloxToggleButton.innerText = 'Roblox Script';
+                userInput.placeholder = defaultPlaceholder;
+            }
+            // Limpa o histórico do chat ao mudar de modo para evitar confusão de contexto
+            chatHistory = [];
+        }
+
+        // Eventos para enviar a mensagem
+        sendButton.addEventListener('click', sendMessage);
+        userInput.addEventListener('keydown', (event) => {
+            if (event.key === 'Enter') {
+                sendMessage();
+            }
+        });
+
+        // Eventos para os botões de toggle
+        chatToggleButton.addEventListener('click', toggleChat);
+        robloxToggleButton.addEventListener('click', toggleRobloxMode);
+    </script>
+</body>
+</html>
